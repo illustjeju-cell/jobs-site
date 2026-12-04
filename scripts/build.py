@@ -217,6 +217,26 @@ def prep(x):
 <button type="submit">알림 신청하기</button><p class="amsg"></p></form></div></section>''')
     return "".join(p)
 def dlab(x): return "상시" if x["dd"] is None else ("오늘 마감" if x["dd"] == 0 else f"D-{x['dd']}")
+def cta_block(x, urgent, rel):
+    """도입부 후킹 배너 버튼 (2026-12-04 사용자 지시): WP·티스토리 도입부 버튼처럼, 히어로 바로 아래에 지원 바로가기 + 순환 배너를 크게 단다. 순환 배너 클릭 = 페이지 이동 = 광고 재노출이 목적."""
+    parts = []
+    if x.get("url"):
+        parts.append(f'<a href="{e(x["url"])}" target="_blank" rel="nofollow noopener" style="display:block;background:#FF6A00;color:#fff;font-size:18px;font-weight:800;text-align:center;padding:17px 12px;border-radius:12px;text-decoration:none;margin-bottom:10px;box-shadow:0 4px 14px rgba(255,106,0,.45)">📝 {e(x["org"])} 원문 공고 보고 지원하기</a>')
+    hook = urgent[0] if urgent else (rel[0] if rel else None)
+    if hook:
+        cnt = f' {hook["count"]}명' if hook.get("count") else ""
+        if urgent:
+            parts.append(f'<a href="{hook["id"]}.html" style="display:block;background:#E8323A;color:#fff;font-size:16px;font-weight:800;text-align:center;padding:16px 12px;border-radius:12px;text-decoration:none;box-shadow:0 4px 14px rgba(232,50,58,.4)">⏰ 마감 임박 — {e(hook["org"])} {e(hook["emp"])}{cnt} · {dlab(hook)} 확인하기</a>')
+        else:
+            parts.append(f'<a href="{hook["id"]}.html" style="display:block;background:#fff;color:#D35400;border:2px solid #FF6A00;font-size:16px;font-weight:800;text-align:center;padding:14px 12px;border-radius:12px;text-decoration:none">🔎 비슷한 공고 — {e(hook["org"])} {e(hook["emp"])}{cnt} · {dlab(hook)} 확인하기</a>')
+    if not parts: return ""
+    return '<div style="margin:14px 0 4px">' + "".join(parts) + '</div>'
+def banner_link(y, hook_line):
+    """하단 순환 섹션용 큰 배너 카드 링크 (작은 텍스트 링크 대체, 2026-12-04)."""
+    return (f'<a href="{y["id"]}.html" style="display:block;border:2px solid #FF6A00;border-radius:12px;padding:13px 14px;margin:9px 0;text-decoration:none;color:#111;background:#FFF7EF;box-shadow:0 2px 8px rgba(0,0,0,.06)">'
+            f'<strong style="color:#123a6d;font-size:16px">{e(y["org"])}</strong>'
+            f'<span style="display:block;margin-top:3px;font-size:15px;line-height:1.45">{e(y["title"])} · {dlab(y)}</span>'
+            f'<span style="display:block;margin-top:6px;color:#E8323A;font-weight:700;font-size:13.5px">{hook_line}</span></a>')
 def page(title, desc, body, canonical, extra="", ogimg=""):
     OGIMG = f'<meta property="og:image" content="{ogimg}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">' if ogimg else ""
     return f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -244,13 +264,15 @@ for i, x in enumerate(items):
 <div class="h"><small>마감</small><strong class="money">{dlab(x)} <span class="sm">({x["endS"]})</span></strong></div>
 {f'<div class="h"><small>급여</small><strong>{e(x["salary"])}</strong></div>' if x.get("salary") else ""}
 <div class="mini"><span>🎓 {e(qual)}</span><span>📍 {e(", ".join(x["regions"]))}</span></div></section>
+{cta_block(x, urgent, rel)}
 {ad("detail-top")}
 {folds}
 <details class="fold"><summary>공고 기본정보</summary><div class="fb"><ul class="l1"><li>고용형태: {e(x.get("type"))}</li><li>근무지: {e(x.get("region"))}</li><li>학력: {e(x.get("edu"))}</li><li>채용구분: {e(x.get("career"))}</li><li>접수: {e(x.get("start"))} ~ {e(x.get("end"))}</li></ul></div></details>
 {ad("detail-mid")}
 {cpa(i)}{prep(x)}
-{f'<section class="card2 rel"><h2>비슷한 채용공고</h2>' + "".join(f'<a href="{y["id"]}.html"><strong>{e(y["org"])}</strong><span>{e(y["title"])} · {dlab(y)}</span></a>' for y in rel) + '</section>' if rel else ""}
-{f'<section class="card2 rel"><h2>⏰ 마감 임박 공고</h2>' + "".join(f'<a href="{y["id"]}.html"><strong>{e(y["org"])}</strong><span>{e(y["title"])} · {dlab(y)}</span></a>' for y in urgent) + '</section>' if urgent else ""}
+<a href="../" style="display:block;background:#FFEFE0;color:#C65300;font-size:16px;font-weight:800;text-align:center;padding:14px 12px;border-radius:12px;text-decoration:none;margin:14px 0">📋 공공채용 전체 공고 보러 가기</a>
+{f'<section class="card2 rel"><h2>비슷한 채용공고</h2>' + "".join(banner_link(y, "공고 확인하기 ›") for y in rel) + '</section>' if rel else ""}
+{f'<section class="card2 rel"><h2>⏰ 마감 임박 공고</h2>' + "".join(banner_link(y, "마감 전에 확인하기 ›") for y in urgent) + '</section>' if urgent else ""}
 {ad("detail-bottom")}</main>
 {f'<div class="sticky"><a href="{e(x["url"])}" rel="nofollow noopener" target="_blank">원문 공고 보고 지원하기</a></div>' if x.get("url") else ""}'''
     title = f'{x["org"]} {x["emp"]} 채용 {dlab(x)} | {", ".join(x["regions"])} {x["eduL"]} | 공공채용 나침반'
